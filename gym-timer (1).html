@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GYM TIMER</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --work-color: #00ff88;
+    --rest-color: #ff4444;
+    --long-rest-color: #4488ff;
+    --panel: rgba(0,0,0,0.75);
+  }
+
+  body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: 'Barlow Condensed', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── SETUP ── */
+  #setup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    height: 100vh;
+    padding: 40px;
+  }
+
+  #setup h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    letter-spacing: 0.12em;
+    color: var(--work-color);
+    text-shadow: 0 0 40px rgba(0,255,136,0.4);
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .setup-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .setup-group label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.08em;
+    color: #888;
+  }
+
+  .setup-group input[type="number"] {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    padding: 10px 16px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-group input[type="number"]:focus { border-color: var(--work-color); }
+
+  .url-group { grid-column: 1 / -1; }
+  .url-group input[type="text"] {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    color: #fff;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.1rem;
+    padding: 10px 16px;
+    border-radius: 6px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  .url-group input[type="text"]:focus { border-color: var(--work-color); }
+
+  .url-hint { font-size: 0.82rem; color: #555; line-height: 1.5; margin-top: 4px; }
+
+  .structure-summary {
+    grid-column: 1 / -1;
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-size: 1rem;
+    color: #666;
+    letter-spacing: 0.05em;
+    line-height: 1.9;
+  }
+  .structure-summary span.w  { color: var(--work-color); }
+  .structure-summary span.r  { color: var(--rest-color); }
+  .structure-summary span.lr { color: var(--long-rest-color); }
+
+  /* method tabs */
+  .method-tabs { grid-column: 1 / -1; display: flex; gap: 10px; margin-bottom: -6px; }
+  .method-tab {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 8px 20px;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    border: 2px solid #333;
+    border-bottom: none;
+    background: #111;
+    color: #555;
+    transition: color 0.2s, background 0.2s;
+  }
+  .method-tab.active { background: #1a1a1a; color: var(--work-color); border-color: #444; }
+  .method-panel { display: none; grid-column: 1 / -1; flex-direction: column; gap: 8px; }
+  .method-panel.active { display: flex; }
+
+  /* Sound test row */
+  .sound-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  #testSoundBtn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    background: #1a1a1a;
+    color: var(--work-color);
+    border: 2px solid var(--work-color);
+    padding: 10px 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #testSoundBtn:hover { background: rgba(0,255,136,0.1); }
+
+  #soundStatus {
+    font-size: 0.95rem;
+    color: #555;
+    letter-spacing: 0.05em;
+  }
+  #soundStatus.ok  { color: var(--work-color); }
+  #soundStatus.bad { color: var(--rest-color); }
+
+  /* Buttons row */
+  .btn-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  #startBtn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 0.15em;
+    background: var(--work-color);
+    color: #000;
+    border: none;
+    padding: 18px 60px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 0 30px rgba(0,255,136,0.3);
+  }
+  #startBtn:hover { transform: scale(1.04); box-shadow: 0 0 50px rgba(0,255,136,0.5); }
+
+  /* ── APP ── */
+  #app {
+    display: none;
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #bgFallback {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 50%, #0d0d0d 100%);
+  }
+
+  #bgImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: none;
+  }
+
+  #flashOverlay {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 5;
+  }
+
+  /* ── TIMER PANEL ── */
+  #timerPanel {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 4px solid var(--work-color);
+    padding: 18px 40px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    transition: border-color 0.3s;
+  }
+
+  #phaseLabel {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 3.5rem);
+    letter-spacing: 0.15em;
+    color: var(--work-color);
+    transition: color 0.3s;
+    min-width: 220px;
+    line-height: 1.1;
+  }
+  #phaseSub {
+    display: block;
+    font-size: 0.38em;
+    color: #555;
+    letter-spacing: 0.25em;
+    margin-top: 4px;
+  }
+
+  #countdown {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 18vw, 13rem);
+    line-height: 1;
+    color: var(--work-color);
+    transition: color 0.3s;
+    text-shadow: 0 0 60px currentColor;
+    letter-spacing: 0.05em;
+  }
+
+  #roundInfo { text-align: right; min-width: 220px; line-height: 1.1; }
+  #roundNum {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 3.5rem);
+    letter-spacing: 0.08em;
+    color: #fff;
+  }
+  #blockLabel {
+    display: block;
+    font-size: 0.38em;
+    color: #555;
+    letter-spacing: 0.25em;
+    margin-top: 4px;
+  }
+
+  #blockIndicator { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+  .block-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #2a2a2a;
+    transition: background 0.3s;
+  }
+  .block-dot.active { background: var(--work-color); box-shadow: 0 0 8px var(--work-color); }
+  .block-dot.done   { background: #3a3a3a; }
+
+  #progressBar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 6px;
+    background: var(--work-color);
+    transition: width 0.25s linear, background 0.3s;
+    z-index: 11;
+  }
+
+  /* Mute button in app */
+  #muteBtn {
+    position: absolute;
+    top: 16px; left: 20px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+    background: rgba(0,0,0,0.5);
+    color: #555;
+    border: 1px solid #333;
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    z-index: 15;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  #muteBtn.unmuted { color: var(--work-color); border-color: var(--work-color); }
+
+  /* State colours */
+  body.rest-mode      #timerPanel  { border-top-color: var(--rest-color); }
+  body.rest-mode      #phaseLabel  { color: var(--rest-color); }
+  body.rest-mode      #countdown   { color: var(--rest-color); }
+  body.rest-mode      #progressBar { background: var(--rest-color); }
+
+  body.long-rest-mode #timerPanel  { border-top-color: var(--long-rest-color); }
+  body.long-rest-mode #phaseLabel  { color: var(--long-rest-color); }
+  body.long-rest-mode #countdown   { color: var(--long-rest-color); }
+  body.long-rest-mode #progressBar { background: var(--long-rest-color); }
+
+  /* ── DONE SCREEN ── */
+  #doneScreen {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 20;
+  }
+  #doneScreen h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 9rem);
+    color: var(--work-color);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 60px rgba(0,255,136,0.5);
+  }
+  #doneScreen p { font-size: 1.6rem; color: #aaa; letter-spacing: 0.15em; }
+  #restartBtn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.15em;
+    background: transparent;
+    color: var(--work-color);
+    border: 3px solid var(--work-color);
+    padding: 14px 48px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.2s, color 0.2s;
+  }
+  #restartBtn:hover { background: var(--work-color); color: #000; }
+
+  #pauseHint {
+    position: absolute;
+    top: 16px; right: 20px;
+    font-size: 0.82rem;
+    letter-spacing: 0.2em;
+    color: #252525;
+    z-index: 15;
+  }
+
+  #imgError {
+    display: none;
+    position: absolute;
+    top: 16px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,68,68,0.15);
+    border: 1px solid var(--rest-color);
+    color: var(--rest-color);
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    padding: 8px 20px;
+    border-radius: 6px;
+    z-index: 15;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div id="setup">
+  <h1>GYM TIMER</h1>
+  <div class="setup-grid">
+
+    <div class="setup-group">
+      <label>Work Time (seconds)</label>
+      <input type="number" id="workInput" value="60" min="5" max="600">
+    </div>
+    <div class="setup-group">
+      <label>Rest Time (seconds)</label>
+      <input type="number" id="restInput" value="20" min="5" max="300">
+    </div>
+    <div class="setup-group">
+      <label>Rounds per Block</label>
+      <input type="number" id="roundsInput" value="18" min="1" max="99">
+    </div>
+
+    <div class="setup-group">
+      <label>Long Rest (seconds)</label>
+      <input type="number" id="longRestInput" value="120" min="10" max="600">
+    </div>
+    <div class="setup-group">
+      <label>Number of Blocks</label>
+      <input type="number" id="blocksInput" value="2" min="1" max="5">
+    </div>
+    <div class="setup-group">
+      <label>Warn Beep (secs before end)</label>
+      <input type="number" id="warnInput" value="3" min="1" max="30">
+    </div>
+
+    <!-- Image -->
+    <div class="method-tabs">
+      <div class="method-tab active" onclick="switchMethod('url')">Google Drive / URL</div>
+      <div class="method-tab" onclick="switchMethod('file')">Upload from Device</div>
+    </div>
+
+    <div class="method-panel active" id="panel-url">
+      <label style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:0.08em;color:#888;">Poster Image URL</label>
+      <input type="text" id="imageUrl" placeholder="Paste Google Drive share link or any direct image URL">
+      <span class="url-hint"><strong style="color:#666">Google Drive:</strong> Share → "Anyone with link" → copy link → paste above.</span>
+    </div>
+
+    <div class="method-panel" id="panel-file">
+      <label style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:0.08em;color:#888;">Upload Image File</label>
+      <input type="file" id="imageFile" accept="image/*" style="font-family:'Barlow Condensed',sans-serif;font-size:1.1rem;color:#aaa;">
+      <span class="url-hint">Select a .jpg or .png from this device. Works offline, most reliable option.</span>
+    </div>
+
+    <!-- Sound test — important for mobile -->
+    <div class="sound-row">
+      <button id="testSoundBtn" onclick="testSound()">🔊 TEST SOUND</button>
+      <span id="soundStatus">Tap to check beeps are working before you start</span>
+    </div>
+
+    <div class="structure-summary" id="summary"></div>
+  </div>
+
+  <div class="btn-row">
+    <button id="startBtn" onclick="startWorkout()">START WORKOUT</button>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <div id="bgFallback"></div>
+  <img id="bgImage" alt="" crossorigin="anonymous">
+  <div id="flashOverlay"></div>
+  <div id="imgError">⚠ Image could not load — try the Upload option instead</div>
+
+  <button id="muteBtn" onclick="toggleMute()">MUTE</button>
+
+  <div id="timerPanel">
+    <div id="phaseLabel">WORK<span id="phaseSub"></span></div>
+    <div id="countdown">60</div>
+    <div id="roundInfo">
+      <div id="roundNum">1 / 18<span id="blockLabel">BLOCK 1</span></div>
+      <div id="blockIndicator"></div>
+    </div>
+  </div>
+
+  <div id="progressBar"></div>
+
+  <div id="doneScreen">
+    <h2>SESSION DONE</h2>
+    <p>ALL BLOCKS COMPLETE — GREAT WORK</p>
+    <button id="restartBtn" onclick="goBack()">RESTART / CHANGE</button>
+  </div>
+
+  <div id="pauseHint">SPACE = pause &nbsp;|&nbsp; ESC = back</div>
+</div>
+
+<script>
+// ══════════════════════════════════
+// AUDIO — mobile-safe implementation
+// ══════════════════════════════════
+let audioCtx = null;
+let muted = false;
+
+// Create and RESUME the audio context — must be called from a user gesture
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  // Mobile browsers suspend the context until resumed inside a user gesture
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function beep(freq, duration, volume, type) {
+  if (muted) return;
+  try {
+    const ctx = ensureAudio();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.type = type || 'square';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(volume || 0.6, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + duration + 0.05);
+  } catch(e) {
+    console.warn('Beep failed:', e);
+  }
+}
+
+function beepWork()     { [0,140,280].forEach((ms,i) => setTimeout(() => beep(660+i*110, 0.14, 0.7,  'square'),   ms)); }
+function beepRest()     { [0,180].forEach((ms,i)    => setTimeout(() => beep(550-i*110, 0.18, 0.65, 'sawtooth'), ms)); }
+function beepLongRest() { [0,260,520].forEach((ms,i) => setTimeout(() => beep(330-i*40, 0.3,  0.55, 'sine'),     ms)); }
+function beepWarn()     { beep(440, 0.08, 0.4, 'sine'); }
+function beepFinish()   { [0,700,1400].forEach(ms => setTimeout(beepWork, ms)); }
+
+// Called by the Test Sound button — this IS a user gesture, so audio will unlock
+function testSound() {
+  ensureAudio();
+  beepWork();
+  const st = document.getElementById('soundStatus');
+  if (audioCtx && audioCtx.state === 'running') {
+    st.textContent = '✓ Sound is working!';
+    st.className = 'ok';
+  } else {
+    st.textContent = '✗ Audio blocked — try unmuting your phone or using a different browser';
+    st.className = 'bad';
+  }
+}
+
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('muteBtn');
+  btn.textContent = muted ? 'UNMUTE' : 'MUTE';
+  btn.className   = muted ? '' : 'unmuted';
+}
+
+// ══════════════════════════════════
+// IMAGE
+// ══════════════════════════════════
+let activeMethod = 'url';
+
+function switchMethod(m) {
+  activeMethod = m;
+  document.querySelectorAll('.method-tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&m==='url')||(i===1&&m==='file')));
+  document.getElementById('panel-url').classList.toggle('active', m==='url');
+  document.getElementById('panel-file').classList.toggle('active', m==='file');
+}
+
+function convertDriveUrl(url) {
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (m) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+  const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m2) return `https://drive.google.com/uc?export=view&id=${m2[1]}`;
+  return url;
+}
+
+// ══════════════════════════════════
+// TIMER STATE
+// ══════════════════════════════════
+let workSecs, restSecs, longRestSecs, roundsPerBlock, totalBlocks, warnSecs;
+let currentBlock, currentRound, phase, timeLeft, totalPhase;
+let timer = null, paused = false, warnFired = false;
+
+// ══════════════════════════════════
+// SETUP SUMMARY
+// ══════════════════════════════════
+function updateSummary() {
+  const w  = parseInt(document.getElementById('workInput').value)     || 60;
+  const r  = parseInt(document.getElementById('restInput').value)     || 20;
+  const ro = parseInt(document.getElementById('roundsInput').value)   || 18;
+  const lr = parseInt(document.getElementById('longRestInput').value) || 120;
+  const bl = parseInt(document.getElementById('blocksInput').value)   || 2;
+  const fmt = s => s >= 60 ? `${Math.floor(s/60)}m${s%60>0?' '+(s%60)+'s':''}` : `${s}s`;
+  const blockSecs = ro * w + (ro-1) * r;
+  const totalSecs = bl * blockSecs + (bl-1) * lr;
+  document.getElementById('summary').innerHTML =
+    `<span class="w">&#9632; ${w}s work</span> &nbsp;/&nbsp; <span class="r">&#9632; ${r}s rest</span> &nbsp;&times;&nbsp; <span style="color:#ccc">${ro} rounds</span>`
+    + (bl>1 ? ` &nbsp;&rarr;&nbsp; <span class="lr">&#9632; ${fmt(lr)} long rest</span> &nbsp;&rarr;&nbsp; repeat &nbsp;&times;&nbsp; <span style="color:#ccc">${bl} blocks</span>` : '')
+    + `<br>Total session: <span style="color:#ccc">~${fmt(totalSecs)}</span>`;
+}
+['workInput','restInput','roundsInput','longRestInput','blocksInput'].forEach(id =>
+  document.getElementById(id).addEventListener('input', updateSummary));
+updateSummary();
+
+// ══════════════════════════════════
+// START
+// ══════════════════════════════════
+function startWorkout() {
+  // CRITICAL: resume audio inside this click handler (user gesture)
+  ensureAudio();
+
+  workSecs       = parseInt(document.getElementById('workInput').value)     || 60;
+  restSecs       = parseInt(document.getElementById('restInput').value)     || 20;
+  longRestSecs   = parseInt(document.getElementById('longRestInput').value) || 120;
+  roundsPerBlock = parseInt(document.getElementById('roundsInput').value)   || 18;
+  totalBlocks    = parseInt(document.getElementById('blocksInput').value)   || 2;
+  warnSecs       = parseInt(document.getElementById('warnInput').value)     || 3;
+
+  // Image
+  const bgImg  = document.getElementById('bgImage');
+  const errMsg = document.getElementById('imgError');
+  bgImg.style.display = 'none';
+  errMsg.style.display = 'none';
+
+  if (activeMethod === 'file') {
+    const file = document.getElementById('imageFile').files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = e => { bgImg.src = e.target.result; bgImg.style.display = 'block'; };
+      reader.readAsDataURL(file);
+    }
+  } else {
+    const raw = document.getElementById('imageUrl').value.trim();
+    if (raw) {
+      const src = convertDriveUrl(raw);
+      bgImg.onerror = () => { bgImg.style.display = 'none'; errMsg.style.display = 'block'; setTimeout(()=>errMsg.style.display='none',6000); };
+      bgImg.onload  = () => { bgImg.style.display = 'block'; };
+      bgImg.src = src;
+    }
+  }
+
+  // Block dots
+  const bi = document.getElementById('blockIndicator');
+  bi.innerHTML = '';
+  for (let i = 0; i < totalBlocks; i++) {
+    const d = document.createElement('div');
+    d.className = 'block-dot' + (i===0 ? ' active' : '');
+    d.id = `dot-${i}`;
+    bi.appendChild(d);
+  }
+
+  // Mute button state
+  muted = false;
+  document.getElementById('muteBtn').textContent = 'MUTE';
+  document.getElementById('muteBtn').className   = 'unmuted';
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display   = 'block';
+  document.getElementById('doneScreen').style.display = 'none';
+
+  currentBlock = 1; currentRound = 1; phase = 'work';
+  beginPhase();
+}
+
+// ══════════════════════════════════
+// PHASE ENGINE
+// ══════════════════════════════════
+function beginPhase() {
+  warnFired = false;
+  clearInterval(timer);
+  timeLeft   = phase==='work' ? workSecs : phase==='rest' ? restSecs : longRestSecs;
+  totalPhase = timeLeft;
+
+  document.body.classList.remove('rest-mode','long-rest-mode');
+  if (phase==='rest')     document.body.classList.add('rest-mode');
+  if (phase==='longrest') document.body.classList.add('long-rest-mode');
+
+  const labels = { work:'WORK', rest:'REST', longrest:'LONG REST' };
+  document.getElementById('phaseLabel').childNodes[0].textContent = labels[phase];
+  document.getElementById('phaseSub').textContent = phase==='longrest' ? `BLOCK ${currentBlock+1} COMING UP` : '';
+  document.getElementById('roundNum').childNodes[0].textContent = `${currentRound} / ${roundsPerBlock}`;
+  document.getElementById('blockLabel').textContent = `BLOCK ${currentBlock}`;
+
+  for (let i=0; i<totalBlocks; i++) {
+    const d = document.getElementById(`dot-${i}`);
+    if (d) d.className = 'block-dot' + (i+1<currentBlock?' done':i+1===currentBlock?' active':'');
+  }
+
+  if (phase==='work')      { beepWork();     flash('#00ff88'); }
+  else if (phase==='rest') { beepRest();     flash('#ff4444'); }
+  else                     { beepLongRest(); flash('#4488ff'); }
+
+  updateDisplay();
+  timer = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (paused) return;
+  timeLeft--;
+  if (timeLeft===warnSecs && !warnFired) { warnFired=true; beepWarn(); }
+  if (timeLeft<=0) { clearInterval(timer); advance(); return; }
+  updateDisplay();
+}
+
+function advance() {
+  if (phase==='work') {
+    if      (currentRound < roundsPerBlock) phase = 'rest';
+    else if (currentBlock < totalBlocks)    phase = 'longrest';
+    else { finishWorkout(); return; }
+  } else if (phase==='rest') {
+    currentRound++;
+    phase = 'work';
+  } else if (phase==='longrest') {
+    currentBlock++;
+    currentRound = 1;
+    phase = 'work';
+  }
+  beginPhase();
+}
+
+function updateDisplay() {
+  document.getElementById('countdown').textContent = timeLeft;
+  document.getElementById('progressBar').style.width = ((totalPhase-timeLeft)/totalPhase*100) + '%';
+}
+
+function flash(color) {
+  const el = document.getElementById('flashOverlay');
+  el.style.background = color;
+  el.style.opacity = '0.35';
+  setTimeout(() => { el.style.opacity = '0'; }, 300);
+}
+
+function finishWorkout() {
+  clearInterval(timer);
+  beepFinish();
+  document.getElementById('doneScreen').style.display = 'flex';
+}
+
+function goBack() {
+  clearInterval(timer);
+  document.getElementById('app').style.display   = 'none';
+  document.getElementById('setup').style.display = 'flex';
+  document.body.classList.remove('rest-mode','long-rest-mode');
+  updateSummary();
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.code==='Space')  { paused=!paused; e.preventDefault(); }
+  if (e.code==='Escape') { goBack(); }
+});
+
+// Also resume audio on any tap anywhere (belt and braces for mobile)
+document.addEventListener('touchstart', () => {
+  if (audioCtx) audioCtx.resume();
+}, { passive: true });
+</script>
+</body>
+</html>
